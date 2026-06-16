@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>SET in the City 2026 | BINGO JUMP+</title>
+
+<style>
+:root {
+  --navy:#061f45;
+  --blue:#0d63a8;
+  --sky:#31a8ff;
+  --orange:#ff9f00;
+  --white:#fff;
+}
+
+html, body {
+  margin:0;
+  padding:0;
+  width:100%;
+  min-height:100%;
+  overflow-x:hidden;
+}
+
+*{
+  box-sizing:border-box;
+  font-family:Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+
+body{
+  background:
+    radial-gradient(circle at 80% 10%, rgba(49,168,255,.35), transparent 30%),
+    linear-gradient(135deg,#061f45,#0d63a8,#031631);
+  color:white;
+}
+
+/* GRID BACKGROUND */
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:
+    repeating-linear-gradient(to top, rgba(255,255,255,.06) 0 1px, transparent 1px 60px),
+    repeating-linear-gradient(to right, rgba(255,255,255,.03) 0 1px, transparent 1px 60px);
+  pointer-events:none;
+}
+
+.container{
+  width:100%;
+  max-width:520px;
+  margin:auto;
+  padding:14px;
+}
+
+.hero{
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:24px;
+  padding:16px;
+  backdrop-filter:blur(10px);
+}
+
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+}
+
+.event-title{
+  font-size:clamp(18px,5vw,28px);
+  font-weight:900;
+}
+
+.game-title{
+  font-size:clamp(26px,8vw,42px);
+  font-weight:900;
+}
+
+.plus{ color:var(--orange); }
+
+.subtitle{
+  font-size:12px;
+  opacity:.9;
+  margin-top:6px;
+}
+
+.bingo-count h2{
+  margin:0;
+  font-size:40px;
+  color:var(--orange);
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:6px;
+  margin-top:12px;
+}
+
+.cell{
+  aspect-ratio:1/1;
+  background:white;
+  color:#061f45;
+  border-radius:14px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-weight:900;
+  font-size:12px;
+  text-align:center;
+  border:2px solid rgba(255,159,0,.5);
+  cursor:pointer;
+}
+
+.cell.checked{
+  background:linear-gradient(135deg,#ffb300,#ff7a00);
+  color:white;
+}
+
+.cell.locked{
+  background:linear-gradient(135deg,#fff,#ffb300);
+  font-weight:900;
+}
+
+.cell.win{
+  outline:2px solid #fff;
+  animation:glow 1.5s infinite;
+}
+
+@keyframes glow{
+  0%{box-shadow:0 0 0 rgba(255,159,0,0);}
+  50%{box-shadow:0 0 15px rgba(255,159,0,.9);}
+  100%{box-shadow:0 0 0 rgba(255,159,0,0);}
+}
+
+/* BINGO TEXT */
+.bingo-popup{
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  font-size:80px;
+  font-weight:900;
+  color:var(--orange);
+  opacity:0;
+  pointer-events:none;
+}
+
+.bingo-popup.show{
+  opacity:1;
+  animation:pop .4s ease;
+}
+
+@keyframes pop{
+  0%{transform:translate(-50%,-50%) scale(.2);}
+  100%{transform:translate(-50%,-50%) scale(1);}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <div class="hero">
+    <div class="topbar">
+      <div>
+        <div class="event-title">SET in the City 2026</div>
+        <div class="game-title">BINGO <span class="plus">JUMP+</span></div>
+        <div class="subtitle">เทรนทุกก้าว ฟิตทุกสกิล เพื่อทุกเป้าหมายการลงทุน</div>
+      </div>
+
+      <div class="bingo-count">
+        <div>BINGO</div>
+        <h2 id="bingoCount">0</h2>
+      </div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<div id="bingoPopup" class="bingo-popup">BINGO</div>
+
+<script>
+let board = [];
+let lastBingo = 0;
+let winningCells = [];
+
+function shuffle(arr){
+  return [...arr].sort(()=>Math.random()-0.5);
+}
+
+function generateBoard(){
+
+const items = [
+'A5','AAV','ABM','ADVICE','AGE','ALLA','ALT','ARIP','ASTR','ASW','ATLAS','ATP30','AURA',
+'BAFS','BBIK','BCH','BCPG','BE8','BEYOND','BIS','BLC','BPS','BRI','CEYE','CFARM','CHAO',
+'CHAYO','CHOW','CIVIL','CMAN','CMC','COCOCO','CPANEL','CWT','DEMCO','EKH','ERW','ETE',
+'FLOYD','FM','FPI','FSMART','FTE','GCAP','HARN','HENG','IIG','INSET','IP','ITTHI','IVF',
+'JAK','JMART','JMT','JSP','JUBILE','KBS','KCG','KJL','KLINIQ','KUMWEL','LEO','LTMH',
+'MAGURO','MASTEC','MCA','MEDEZE','MENA','MGC','MGT','MMM','MOONG','MOSHI','MTC','NAM',
+'NAT','NEO','NTF','ORI','ORN','PANEL','PCE','PDG','PDJ','PJW','PL','PRI','PRTR','PSP',
+'PTT','PTTEP','RJH','RT','S','SAF','SALEE','SCL','SCN','SE','SEI','SHR','SINGER','SJWD',
+'SKIN','SMD100','SMO','SNNP','SNPS','SO','SPALI','SPRC','STC','STECH','SUN','TBN','TEGH',
+'THAI','THMUI','TISCO','TITLE','TMAN','TMC','TNP','TNR','TPLAS','TQM','TURBO','TVO',
+'TWPC','UAC','UBA','UREKA','VARO','VIH','WARRIX','WGE','WICE','WINNER','WP','XO','YONG','ZIGA'
+];
+
+board = shuffle(items).slice(0,25).map(t=>({text:t,checked:false}));
+
+board[12]={text:'JUMP+',checked:true,locked:true};
+
+render();
+}
+
+function render(){
+const grid=document.getElementById("grid");
+grid.innerHTML="";
+
+board.forEach((c,i)=>{
+const div=document.createElement("div");
+
+div.className="cell"+(c.checked?" checked":"")+(c.locked?" locked":"")+(winningCells.includes(i)?" win":"");
+
+div.innerText=c.text;
+
+if(!c.locked){
+div.onclick=()=>{
+board[i].checked=!board[i].checked;
+render();
+}
+}
+
+grid.appendChild(div);
+});
+
+check();
+}
+
+function check(){
+let count=0;
+winningCells=[];
+
+const lines=[];
+
+for(let i=0;i<5;i++){
+lines.push([0,1,2,3,4].map(c=>i*5+c));
+lines.push([0,1,2,3,4].map(r=>r*5+i));
+}
+
+lines.push([0,6,12,18,24]);
+lines.push([4,8,12,16,20]);
+
+lines.forEach(l=>{
+if(l.every(i=>board[i].checked)){
+count++;
+winningCells.push(...l);
+}
+});
+
+document.getElementById("bingoCount").innerText=count;
+
+if(count>lastBingo){
+document.getElementById("bingoPopup").classList.add("show");
+setTimeout(()=>document.getElementById("bingoPopup").classList.remove("show"),800);
+}
+
+lastBingo=count;
+}
+
+generateBoard();
+</script>
+
+</body>
+</html>
